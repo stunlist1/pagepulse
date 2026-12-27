@@ -1,5 +1,7 @@
 # PagePulse — Autonomous Web-Page, Price-Drop, Restock & ToS Change Monitor
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-stunlist1-pagepulse-36363f1c/badge.svg)](https://www.tensorblock.co/mcp/servers/github-stunlist1-pagepulse-36363f1c)
+
 **Live Service:** [https://pagepulse.stunlist.com](https://pagepulse.stunlist.com)
 
 PagePulse is an autonomous recurring web-page monitor built on Cloudflare Workers + Cron Triggers (`*/15 * * * *`) for consumers, businesses, and AI agents.
