@@ -1,0 +1,14 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.stunlist.hub/pagepulse",
+  "title": "PagePulse",
+  "description": "Autonomous web-page, price-drop, restock, and competitor/ToS change monitor with 15-minute Cron alerts, RSS/JSON feeds, and $0.01 USDC x402 endpoints.",
+  "version": "1.0.0",
+  "websiteUrl": "https://pagepulse.stunlist.com/",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://pagepulse.stunlist.com/mcp"
+    }
+  ]
+}

@@ -1,0 +1,476 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PagePulse API",
+    "version": "1.0.0",
+    "description": "Autonomous web-page, price-drop, restock, and competitor/ToS change monitor with 15-minute Cloudflare Cron checks, Slack/Discord/webhook alerts, JSON/RSS feeds, and $0.01 USDC x402 endpoints.",
+    "x-guidance": "Use POST /api/x402/check for instant SSRF-protected page snapshots (prices, stock signals, SHA-256 hash) or POST /api/x402/diff for structured page diffs ($0.01 USDC via x402 on Solana, no IP rate limit). Free checks (5/day per IP) are available on POST /api/check and autonomous monitors on POST /api/monitors.",
+    "contact": {
+      "name": "StunList (Veu Now LLC)",
+      "url": "https://stunlist.com",
+      "email": "f2qady89@mail.grokbot.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://pagepulse.stunlist.com"
+    }
+  ],
+  "paths": {
+    "/api/check": {
+      "post": {
+        "summary": "Instant live page snapshot & diff (5 free/day per IP or unlimited with API key)",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "url"
+                ],
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Public http:// or https:// URL to check."
+                  },
+                  "keyword": {
+                    "type": "string",
+                    "description": "Optional keyword to match."
+                  },
+                  "target_price": {
+                    "type": "number",
+                    "description": "Optional price threshold."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Snapshot and diff result"
+          },
+          "400": {
+            "description": "Invalid or SSRF-blocked URL"
+          },
+          "402": {
+            "description": "Daily free quota reached"
+          }
+        }
+      }
+    },
+    "/api/x402/check": {
+      "post": {
+        "summary": "Paid live page snapshot, price/stock extraction & SHA-256 hash (x402 $0.01 USDC)",
+        "security": [
+          {
+            "x402Payment": []
+          }
+        ],
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.01"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "url"
+                ],
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Public http:// or https:// URL to check."
+                  },
+                  "keyword": {
+                    "type": "string",
+                    "description": "Optional keyword to match."
+                  },
+                  "target_price": {
+                    "type": "number",
+                    "description": "Optional price threshold."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Live snapshot"
+          },
+          "400": {
+            "description": "Invalid or SSRF-blocked URL"
+          },
+          "402": {
+            "description": "Payment required (x402 v2 challenge in PAYMENT-REQUIRED header)"
+          }
+        }
+      }
+    },
+    "/api/x402/diff": {
+      "post": {
+        "summary": "Paid structured page diff against baseline or prior snapshot (x402 $0.01 USDC)",
+        "security": [
+          {
+            "x402Payment": []
+          }
+        ],
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.01"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "url"
+                ],
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Public http:// or https:// URL to diff."
+                  },
+                  "baseline_text": {
+                    "type": "string",
+                    "description": "Optional baseline page text."
+                  },
+                  "baseline_hash": {
+                    "type": "string",
+                    "description": "Optional baseline SHA-256 hash."
+                  },
+                  "keyword": {
+                    "type": "string"
+                  },
+                  "target_price": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Structured diff"
+          },
+          "400": {
+            "description": "Invalid or SSRF-blocked URL"
+          },
+          "402": {
+            "description": "Payment required (x402 v2 challenge in PAYMENT-REQUIRED header)"
+          }
+        }
+      }
+    },
+    "/api/monitors": {
+      "post": {
+        "summary": "Create an autonomous recurring monitor (2 free, 25 Pro, 150 Business)",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "url"
+                ],
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "trigger_on": {
+                    "type": "string",
+                    "enum": [
+                      "any_change",
+                      "price_drop",
+                      "restock",
+                      "keyword"
+                    ]
+                  },
+                  "keyword": {
+                    "type": "string"
+                  },
+                  "target_price": {
+                    "type": "number"
+                  },
+                  "webhook_url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "cadence_minutes": {
+                    "type": "integer",
+                    "minimum": 15
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Created monitor"
+          },
+          "400": {
+            "description": "Invalid or SSRF-blocked URL"
+          },
+          "402": {
+            "description": "Monitor quota reached"
+          }
+        }
+      }
+    },
+    "/api/monitors/{id}": {
+      "get": {
+        "summary": "Get monitor status, latest snapshot, and history",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Monitor details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a monitor",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted"
+          },
+          "403": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/monitors/{id}/feed.json": {
+      "get": {
+        "summary": "JSON Feed 1.1 of monitor changes",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON Feed"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/monitors/{id}/feed.rss": {
+      "get": {
+        "summary": "RSS 2.0 feed of monitor changes",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "RSS XML"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/diff/{id}": {
+      "get": {
+        "summary": "Shareable diff permalink (?format=json for raw JSON)",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Diff page or JSON"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/stats": {
+      "get": {
+        "summary": "Live aggregate operational stats",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health check",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/mcp": {
+      "post": {
+        "summary": "Streamable HTTP MCP endpoint",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JSON-RPC response"
+          }
+        }
+      }
+    },
+    "/paid/mcp": {
+      "post": {
+        "summary": "Paid Streamable HTTP MCP endpoint (x402 $0.01 USDC per tools/call)",
+        "security": [
+          {
+            "x402Payment": []
+          }
+        ],
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.01"
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON-RPC response"
+          },
+          "402": {
+            "description": "Payment required"
+          }
+        }
+      }
+    },
+    "/a2a": {
+      "post": {
+        "summary": "A2A JSON-RPC endpoint",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JSON-RPC response"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      },
+      "x402Payment": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "PAYMENT-SIGNATURE",
+        "description": "Solana transaction signature paying 0.01 USDC (10000 micro-USDC) to 3B9w9iQrCn4LrmdmPqCttjms6DB1psZRPmA1aJre8SZS"
+      }
+    }
+  },
+  "x-payment": {
+    "protocol": "x402",
+    "version": 2,
+    "price_usdc": 0.01,
+    "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+  }
+}
